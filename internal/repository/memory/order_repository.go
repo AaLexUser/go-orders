@@ -19,21 +19,55 @@ func NewOrderRepository() *OrderRepository {
 }
 
 func (r *OrderRepository) Create(_ context.Context, value order.Order) (order.Order, error) {
-	// TODO: assign an ID and store the order.
-	return order.Order{}, order.ErrNotImplemented
+	value.ID = r.nextID
+	r.nextID++
+
+	stored := cloneOrder(value)
+	r.items = append(r.items, stored)
+
+	return cloneOrder(stored), nil
 }
 
 func (r *OrderRepository) GetByID(_ context.Context, id int64) (order.Order, error) {
-	// TODO: return ErrOrderNotFound when the order does not exist.
-	return order.Order{}, order.ErrNotImplemented
+	for _, item := range r.items {
+		if item.ID == id {
+			return cloneOrder(item), nil
+		}
+	}
+
+	return order.Order{}, order.ErrOrderNotFound
 }
 
 func (r *OrderRepository) List(_ context.Context) ([]order.Order, error) {
-	// TODO: return all stored orders in creation order without exposing mutable internal state.
-	return nil, order.ErrNotImplemented
+	result := make([]order.Order, 0, len(r.items))
+	for _, item := range r.items {
+		result = append(result, cloneOrder(item))
+	}
+
+	return result, nil
 }
 
 func (r *OrderRepository) Update(_ context.Context, value order.Order) (order.Order, error) {
-	// TODO: replace an existing order or return ErrOrderNotFound.
-	return order.Order{}, order.ErrNotImplemented
+	for i := range r.items {
+		if r.items[i].ID == value.ID {
+			stored := cloneOrder(value)
+			r.items[i] = stored
+			return cloneOrder(stored), nil
+		}
+	}
+
+	return order.Order{}, order.ErrOrderNotFound
+}
+
+func cloneOrder(src order.Order) order.Order {
+	cloned := src
+	if src.Items != nil {
+		cloned.Items = make([]order.Item, len(src.Items))
+		copy(cloned.Items, src.Items)
+	}
+	if src.History != nil {
+		cloned.History = make([]order.StatusChange, len(src.History))
+		copy(cloned.History, src.History)
+	}
+	return cloned
 }

@@ -11,6 +11,26 @@ const (
 	StatusCancelled  Status = "cancelled"
 )
 
+func IsKnownStatus(status Status) bool {
+	switch status {
+	case StatusNew, StatusProcessing, StatusCompleted, StatusCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
+func IsValidTransition(from, to Status) bool {
+	switch from {
+	case StatusNew:
+		return to == StatusProcessing || to == StatusCancelled
+	case StatusProcessing:
+		return to == StatusCompleted || to == StatusCancelled
+	default:
+		return false
+	}
+}
+
 type Item struct {
 	Name     string `json:"name"`
 	Quantity int    `json:"quantity"`
@@ -26,8 +46,8 @@ type Order struct {
 	ID         int64          `json:"id"`
 	Items      []Item         `json:"items"`
 	TotalPrice int64          `json:"total_price"`
-	Status     Status          `json:"status"`
-	CreatedAt  time.Time       `json:"created_at"`
+	Status     Status         `json:"status"`
+	CreatedAt  time.Time      `json:"created_at"`
 	History    []StatusChange `json:"-"`
 }
 

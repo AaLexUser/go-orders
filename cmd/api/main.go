@@ -10,6 +10,10 @@ import (
 	"example.com/order-service/internal/service"
 )
 
+// @title Order Service API
+// @version 1.0
+// @description Backend REST API service for managing orders, statuses, and status history.
+// @BasePath /
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	repository := memory.NewOrderRepository()

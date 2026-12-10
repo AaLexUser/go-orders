@@ -6,8 +6,10 @@ import (
 	"log/slog"
 	"net/http"
 
+	_ "example.com/order-service/docs"
 	"example.com/order-service/internal/order"
 	"github.com/go-chi/chi/v5"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 type OrderService interface {
@@ -23,39 +25,42 @@ type Handler struct {
 	logger  *slog.Logger
 }
 
+type HealthResponse struct {
+	Status string `json:"status" example:"ok"`
+}
+
+type ErrorResponse struct {
+	Error string `json:"error" example:"order not found"`
+	Code  string `json:"code" example:"ORDER_NOT_FOUND"`
+}
+
 func NewRouter(service OrderService, logger *slog.Logger) http.Handler {
 	h := &Handler{service: service, logger: logger}
 	router := chi.NewRouter()
-	router.Use(recoveryMiddleware(logger))
 	router.Use(requestLoggingMiddleware(logger))
+	router.Use(recoveryMiddleware(logger))
 
 	router.Get("/health", h.health)
+	router.Get("/swagger/*", httpSwagger.WrapHandler)
 	router.Route("/api/v1/orders", func(r chi.Router) {
-		r.Post("/", h.notImplemented)
-		r.Get("/", h.notImplemented)
-		r.Get("/{id}", h.notImplemented)
-		r.Patch("/{id}/status", h.notImplemented)
-		r.Get("/{id}/history", h.notImplemented)
+		r.Post("/", h.createOrder)
+		r.Get("/", h.listOrders)
+		r.Get("/{id}", h.getOrder)
+		r.Patch("/{id}/status", h.updateOrderStatus)
+		r.Get("/{id}/history", h.getOrderHistory)
 	})
 
 	return router
 }
 
+// @Summary Health check
+// @Description Checks whether the HTTP service is running.
+// @Tags health
+// @Produce json
+// @Success 200 {object} HealthResponse
+// @Router /health [get]
 func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-}
-
-func (h *Handler) notImplemented(w http.ResponseWriter, _ *http.Request) {
-	// TODO: replace this placeholder with separate handlers for every endpoint.
-	writeJSON(w, http.StatusNotImplemented, errorResponse{
-		Error: "endpoint is not implemented",
-		Code:  "NOT_IMPLEMENTED",
-	})
-}
-
-type errorResponse struct {
-	Error string `json:"error"`
-	Code  string `json:"code"`
+	writeJSON(w, http.StatusOK, HealthResponse{Status: "ok"})
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
